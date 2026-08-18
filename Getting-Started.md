@@ -15,8 +15,6 @@ dependencies {
 }
 ```
 
-The mod jar is also on [Modrinth](https://modrinth.com/) and CurseForge if you prefer.
-
 ## 2. Put a screen on the display
 
 Extend `BrassScreen` and parent widgets to `background`.
