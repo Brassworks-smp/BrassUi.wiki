@@ -49,7 +49,6 @@ Elementa has no teardown and no notion of "attached but switched off", so brassu
 | `BrassPlatform` | cursors, items, entities, heads, blocks, effects, native drawing, GUI scale, screens beneath | `NeoForgePlatform` | `DesktopPlatform` (cursors only) |
 | `BrassNetTransport` | networking | `NeoForgeBrassNetTransport` | `LocalBrassNetTransport`, in process |
 | `BrassDemoCapture` | screenshots and GIFs | `NeoForgeDemoCapture` | `DesktopDemoCapture` |
-| `BrassModelRenderer` | posed 3D models | optional | none |
 | `BrassDemoHost` | what the gallery needs from its host | `NeoForgeDemoHost` | `DesktopDemoHost` |
 
 An unbound seam degrades instead of crashing: game content draws a placeholder and networking reports `net.unavailable`. That is what lets the gallery, the examples and the reference screens run on the desktop with no game. Supporting another loader means implementing each seam once.

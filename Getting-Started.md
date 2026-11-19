@@ -57,12 +57,12 @@ Escape closes the screen back to the game. To open it over another screen (a map
 6. Colours come from `Colors` roles and spacing from `BrassSpacing`, so a theme change retints everything.
 7. Destructive actions use `BrassAccent.DANGER` and ask first.
 
-The [[Design-Guide]] and [[Layout-Guide]] explain each one. [[Examples]] has two full screens to copy from.
+The [[Design-Guide]] and [[Layout-Guide]] explain each one. [[Examples]] has three complete screens to copy from, one of them networked, and [[Screens-and-Windows]] covers screens in depth.
 
 ## See it running
 
 ```sh
-./gradlew :mod:runClient
+./gradlew :mod:1.21.1-neoforge:runClient
 ```
 
 In game, `/brassui` opens the widget gallery. On the desktop:
@@ -72,4 +72,7 @@ In game, `/brassui` opens the widget gallery. On the desktop:
 ./gradlew :desktop:run -Dui.section=Navigation
 ./gradlew :desktop:run -Dui.demo=sidebar
 ./gradlew :desktop:run -Dui.screen=hub
+./gradlew :desktop:run -Dui.screen=market
 ```
+
+More on the desktop app on [[Desktop-App]]. When something doesn't work, check [[Troubleshooting]].

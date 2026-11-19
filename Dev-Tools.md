@@ -46,11 +46,14 @@ The audit can't judge colour, contrast or alignment. Look at the screenshots for
 
 For each reference screen it shows the screen, runs its scripted steps (tab switches, hovers, real clicks, dialogs, an empty search, a narrow window), writes `<screen>-<n>-<step>.png` and an `audit.txt`, and exits with 1 if any step has an audit error.
 
-`-Dui.record=true` films the run instead. The pointer glides to each click, each step holds long enough to watch, the stills are cropped to the window, and each screen is written as `<id>.gif`. Set `-Dbrassui.shots.dir` to choose where the GIFs go. The recordings on [[Examples]] were made this way:
+`-Dui.record=true` films the run as well. The pointer glides to each click, each step holds long enough to watch, the stills are cropped to the window, and each screen is written as `<id>.gif`. Set `-Dbrassui.shots.dir` to choose where the GIFs go. The recordings on [[Examples]] were made this way:
 
 ```sh
-./gradlew :desktop:run -Dui.scaleFactor=1 -Dui.reference=examples -Dui.record=true -Dui.referenceDir=out -Dbrassui.shots.dir=out
+./gradlew :desktop:run -Dui.scaleFactor=1 -Dui.width=560 -Dui.height=380 -Dui.recordFull=true \
+    -Dui.reference=examples -Dui.record=true -Dui.referenceDir=out -Dbrassui.shots.dir=out
 ```
+
+By default the recording is cropped to the screen's window. `-Dui.recordFull=true` records the whole window instead, so toasts in the corner are included; pair it with a small `ui.width` and `ui.height` so the screen fills most of the frame. Optimise the GIFs afterwards with `magick in.gif -layers Optimize out.gif`, which makes them about three times smaller.
 
 To add a screen, extend `BrassReferenceScreen`, give it a `scenario()` and register it in `BrassReferences`. Steps use a driver that can `hover(component)`, `click(component, fx, fy)` and `clickAt(x, y)`:
 
@@ -62,7 +65,15 @@ override fun scenario() = listOf(
 )
 ```
 
-`-Dui.screen=<id>` opens one reference screen to use by hand, with no script.
+`-Dui.screen=<id>` opens one reference or example screen to use by hand, with no script.
+
+## Regenerating the API pages
+
+```sh
+scripts/wiki/regen-api.sh /path/to/BrassUi.wiki
+```
+
+Reads every Kotlin source in `core` and the NeoForge host and rewrites the `API-*.md` pages and the A to Z index. `scripts/wiki/examples_page.py` rebuilds the Examples page from the example sources.
 
 ## Widget captures
 

@@ -8,7 +8,7 @@ Every widget in brassui 2.17.1, grouped by what you would reach for it to do. Ea
 
 The id is the image name (`toggle`, `tab-switch`, `quest-tree`...). Packages are all under `net.swzo.brass.ui`.
 
-Navigation widgets (pages, sidebar, nav rail, nav stack, master/detail) get a full page of their own in [[Navigation-and-Motion]]. Quests are in [[Quests]], the node editor in [[Node-Editor]].
+This page is the visual catalogue. Each area has a guide with the details: [[Navigation-and-Motion]] (pages, sidebar, nav rail, nav stack, master/detail), [[Forms]], [[Lists-and-Tables]], [[Dialogs-and-Overlays]], [[Text-and-Code]], [[Icons-and-Media]], [[Inventory]], [[Quests]] and [[Node-Editor]]. Every constructor and member is on the [[API-Reference]] pages.
 
 - [Buttons](#buttons)
 - [Choices](#choices)
@@ -636,6 +636,6 @@ BrassImage("https://example.net/banner.png", shimmer = true)
 BrassIcons.draw(m, BrassIcons.GEAR, x, y, 8f, Colors.UI_TEXT)
 ```
 
-### BrassCanvas and BrassModelPreview
+### BrassCanvas
 
-`BrassCanvas` hands you the game's renderer inside a widget box. `BrassModelPreview` draws a posed 3D model through the `BrassModelRenderer` seam, with drag to rotate.
+`BrassCanvas` hands you the game's renderer inside a widget box. See [[Icons-and-Media]].

@@ -4,20 +4,48 @@
 - [[Getting-Started]]
 - [[Examples]]
 - [[Widgets]]
+- [[Troubleshooting]]
 
 Building screens
 
-- [[Navigation-and-Motion]]
+- [[Screens-and-Windows]]
 - [[Layout-Guide]]
-- [[Design-Guide]]
-- [[Theming]]
+- [[Navigation-and-Motion]]
+- [[Forms]]
+- [[Lists-and-Tables]]
+- [[Dialogs-and-Overlays]]
+- [[Text-and-Code]]
+- [[Icons-and-Media]]
+- [[Inventory]]
 - [[Quests]]
 - [[Node-Editor]]
+- [[Design-Guide]]
+- [[Theming]]
 
-Under the hood
+Going further
 
+- [[Keyboard-and-Focus]]
+- [[State-and-Lifecycle]]
+- [[Custom-Widgets]]
+- [[Platform-Seams]]
+
+Networking
+
+- [[Networking]]
+- [[Networking-Actions]]
+- [[Networking-State]]
+- [[Networking-Permissions]]
+- [[Networking-Errors]]
+- [[Networking-Wire-Format]]
+- [[Networking-Transports]]
+- [[Networking-Recipes]]
+
+Reference
+
+- [[API-Reference]]
 - [[Architecture]]
 - [[Elementa]]
-- [[Networking]]
 - [[Dev-Tools]]
+- [[Desktop-App]]
+- [[Building-from-Source]]
 - [[Changelog]]
