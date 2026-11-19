@@ -4,6 +4,8 @@ A zoomable canvas of typed-port nodes, built as an Elementa `UIComponent`. It ha
 
 Import the public API from `net.swzo.brass.ui.kit.node`.
 
+![node editor](images/node-editor.png)
+
 ## Quick start
 
 ```kotlin
@@ -40,14 +42,62 @@ A node type may omit its executor and still stay editable and serializable. Good
 
 ## Interaction
 
-- Pan: drag empty canvas or middle-drag. Scroll zooms toward the cursor. Home frames the graph, period frames the selection.
-- Select: click, Ctrl-click to toggle, Shift/Ctrl-drag for box selection. Dragging one selected node moves the full selection.
-- Wire: drag from an output to a compatible input. Pull an occupied input to reconnect. Drop a wire on empty canvas to open a compatibility-filtered add menu and auto-connect.
-- Reroute: add a reroute from a wire's context menu, then drag its pin. Reroutes belong to the link and are saved, copied, templated, and exported with it.
-- Edit inline: toggle, enum, stepper, slider, vector, button, and colour controls live inside nodes.
-- Organize: notes edit directly on canvas, group headers drag their contents.
+- Pan: drag empty canvas, or middle-drag anywhere. Scroll zooms toward the cursor. Home frames the graph, period frames the selection.
+- Select: click a node; Ctrl-click toggles it. Right-drag on empty canvas draws a selection box, and nodes join the selection live as the box sweeps over them (hold Shift to add to the current selection). Shift-drag or Ctrl-drag with the left button also draws a box. A right-click without dragging still opens the context menu.
+- Move: drag any selected node, or drag anywhere inside the selection's bounding box, and the whole selection moves. Enter, or clicking outside the selection, clears it.
+- Bulk actions: right-click empty canvas while nodes are selected for Duplicate, Group, Disconnect and Delete.
+- Wire: drag from an output to a compatible input. Pull an occupied input to reconnect. Drop a wire on empty canvas to open an add menu filtered to compatible nodes, which connects the new node for you.
+- Reroute: add a reroute from a wire's context menu, then drag its pin. Reroutes belong to the link and are saved, copied and exported with it.
+- Edit inline: toggle, enum, stepper, slider, vector, button and colour controls live inside the nodes. Sliders and steppers scrub when you click and hold, and Shift makes the drag ten times finer. Right-click or Ctrl-click a field for quick entry: enums open a dropdown and number fields a text box. Clicking away commits what you typed; invalid text is ignored.
+- Organize: notes are edited in place and size themselves to their text; group headers drag their contents.
 
-Set `editor.readOnly = true` for presentations or spectator sessions. Pan, zoom, selection, and inspection stay active; mutations are blocked.
+The cursor follows what you are doing: a crosshair while box-selecting, a move cursor over and while dragging nodes, a hand while panning.
+
+Set `editor.readOnly = true` for presentations or spectators. Pan, zoom, selection and inspection still work; edits are blocked.
+
+## Camera and layout
+
+```kotlin
+editor.frameAll()
+editor.frameSelection()
+editor.zoomAt(1.25f)                 // eases toward the new zoom around the centre
+editor.smoothFrame(listOf(nodeA, nodeB))
+val saved = editor.view              // EditorView(panX, panY, zoom)
+editor.setView(saved)
+editor.zoomLevel
+```
+
+The editor frames the graph on its first draw and after every `load()`. `setView` counts as framed, so a camera you restore wins, but restore it after the first `load` if the graph arrives later.
+
+`editor.autoLayout()` rearranges the graph in one undoable step and animates the nodes to their new places, then glides the camera to frame them. Connected parts are laid out as columns in flow order with crossings reduced, feedback cycles share a column, unconnected nodes park in a grid below, and separate parts are arranged in a roughly square grid without overlapping. The result is anchored to the graph's top-left corner, so running it twice doesn't drift. `NodeAutoLayout` does the maths on its own if you only want coordinates.
+
+## Large graphs
+
+You can zoom out to 2% to survey very large graphs, and editing (select, box-select, copy, paste, undo, move) keeps working at any zoom. The level of detail changes smoothly with zoom rather than in steps: every node keeps its real card shape, drawn in one batch; the title, ports and fields fade in once they are readable; wires stay curved but drop to a cheaper polyline when zoomed out; the grid fades away. Nodes completely hidden under another node are skipped, and a partly covered node is clipped to the visible part so its text never draws over the node on top.
+
+## Dynamic ports
+
+A node's ports can depend on its own field values. `NodeType.extraInputs` and `NodeType.extraOutputs` take a function from the node to extra ports, which are appended after the type's base ports, so a toggle can reveal "configure from nodes" inputs or a scripting node can grow outputs from its code.
+
+```kotlin
+val type = NodeType(
+    id = "logic.script",
+    title = "Script",
+    inputs = listOf(Port("in", PortType.FLOW)),
+    outputs = emptyList(),
+    extraOutputs = { node -> parsePins(node.field("code")?.encode() as? String) },
+)
+```
+
+Base ports keep their indices, so saved wires stay valid. Anything that reads a node's ports should go through `node.effectiveInputs()` and `node.effectiveOutputs()`.
+
+## Host hooks
+
+- `nodeValue = { node -> ... }` shows a live value badge in each node's header.
+- `onManualPress = { nodeId -> ... }` receives button-field clicks. Send these to the server as a small action: executors run on the server's copy of the graph, so a button that only changes client state never fires.
+- `simulateFieldPress(field, ticks)` presses a field from code for a scripted demo, so the key goes down and up exactly as a click would.
+- `hoverLocked = true` makes the editor ignore the real cursor, for a static showcase.
+- `NodeInputs` and `NodeExecutionContext` have public constructors, so a host can evaluate graphs on its own thread.
 
 ## Nodes and fields
 
@@ -224,10 +274,10 @@ Local changes publish a label and complete JSON snapshot. The session suppresses
 
 ## Shortcuts
 
-Editing: Delete removes, Ctrl D duplicate, Ctrl C/V copy/paste, Ctrl Z / Ctrl Shift Z undo/redo, Ctrl A select all, Ctrl Shift I invert selection, Shift A add-node menu, Ctrl G group, G toggle grid snapping, Ctrl P command palette.
+Editing: Delete or Backspace removes, Ctrl D duplicates, Ctrl C and Ctrl V copy and paste, Ctrl Z undoes, Ctrl Shift Z or Ctrl Y redoes, Ctrl A selects all, Ctrl Shift I inverts the selection, Enter clears it, Shift A opens the add-node menu, Ctrl G groups, G toggles grid snapping, Ctrl P opens the command palette.
 
-Navigation: Home frame all, period frame selection, +/- zoom, Tab cycle selection, arrows nudge, Ctrl 1-9 recall a bookmark, Ctrl Shift 1-9 save one.
+Navigation: Home frames everything, period frames the selection, + and - zoom, Tab cycles the selection, arrows nudge (Shift for a grid step), Ctrl 1-9 recalls a bookmark and Ctrl Shift 1-9 saves one.
 
-Execution: F5 run or continue, F6 step, Shift F5 stop, F9 toggle breakpoints.
+Execution: F5 runs or continues, F6 steps, Shift F5 stops, F9 toggles breakpoints on the selection.
 
-Mouse: drag canvas to pan, middle drag pans anywhere, scroll zooms toward cursor, Shift/Ctrl drag box-selects, right click opens the contextual menu, drag a port to connect.
+Mouse: drag the canvas to pan, middle-drag pans anywhere, scroll zooms toward the cursor, right-drag (or Shift/Ctrl-drag) box-selects, right-click opens the context menu, drag a port to connect.

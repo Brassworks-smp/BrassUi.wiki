@@ -1,15 +1,16 @@
 # Networking
 
-The networking module is the server half of the toolkit. An action is a single declaration written inline next to the screen that uses it. The same single jar discovers it on the client and on a dedicated server, serializes it as BSON, authorizes it before the handler runs, and pushes state changes back to every subscribed screen. The desktop app runs the exact same handlers in process, so the whole pipeline demos without launching a game.
+The networking module is the server half of the toolkit. An action is one declaration written next to the screen that uses it. The same jar discovers it on the client and on a dedicated server, sends its input as BSON, checks permissions before the handler runs, and pushes state changes back to every screen that subscribed. The desktop app runs the same handlers in process, so the whole pipeline works without a game.
 
 ## What you get
 
-- **Authorization baked in.** Every action declares its permission; the server checks it before any handler runs, and the button greys itself out (reason as a tooltip) via the synced permission mirror.
-- **Rate limits and validation.** A per-player budget per action, plus a `validate` hook that short-circuits with a translated failure code before the handler is touched.
-- **Async handlers.** Handlers return a `CompletableFuture` for slow work, so the server main thread is never blocked; replies send when the future completes.
-- **Server-pushed state.** `brassValue` broadcasts every change and snapshots the current value to late subscribers. Coalesce high-frequency values to a few pushes per second.
-- **Targeted and optimistic.** Publish to one player instead of the whole server, and apply changes optimistically with reconciliation: the next authoritative value replaces them, or a failed action reverts.
-- **Built for the real world.** Protocol versioning, payload compression past 1 KB, connection-lifecycle cleanup, an audit hook, PermissionAPI support, and a `/brassui action` test command.
+- Permissions. Every action names a permission (and optionally a minimum op level). The server checks it before the handler runs, and the client keeps a synced copy so an `actionButton` greys itself out with the reason as its tooltip. Permissions go through NeoForge's PermissionAPI, so permission mods work.
+- Rate limits and validation. Each action can have a per-player budget (`BrassRateLimit(max, perSeconds)`) and a `validate` hook that rejects bad input with a translated error code before the handler sees it.
+- Async handlers. `brassAsyncAction` handlers return a `CompletableFuture`, so slow work never blocks the server thread. The reply goes out when the future completes.
+- Pushed state. A `brassValue` sends every change to its subscribers and gives late subscribers the current value. Values that change many times a second can be coalesced to a few pushes.
+- Targeted and optimistic updates. Publish to one player instead of everyone, or apply a change on the client straight away; the next real value replaces it, and a failed action rolls it back.
+- Large payloads. Payloads are gzipped past 256 bytes and split into 128 KB chunks when they are bigger than that. `BrassNet.send` returns a request id, and the NeoForge transport reports chunk progress (`onActionChunkProgress`, `onStateChunkProgress`) so a screen can show a progress bar for big uploads and downloads.
+- Housekeeping. The protocol is versioned (currently 3) and a mismatch fails cleanly, pending requests are cleaned up when a player disconnects, `onActionExecuted` is an audit hook, and `/brassui action <id> <json>` fires any action from chat.
 
 ## One declaration, both sides
 
@@ -22,6 +23,7 @@ object TeamActions {
         id = "brassui.team.rename",
         permission = "brassui.team.rename",
         minOpLevel = 3,
+        rateLimit = BrassRateLimit(max = 5, perSeconds = 10),
         validate = { if (it.name.isBlank()) "demo.name.blank" else null },
     ) { ctx, input ->
         teamName.value = input.name
@@ -57,8 +59,25 @@ stateOnline.optimistic(!online)   // instant UI
 
 The gallery's Networking section runs the whole pipeline on both hosts: rename, op-gated reset, rate-limited spam, a spam kill-switch, an async slow task, a coalesced live ticker, a targeted whisper, an audit log, and the permission mirror. In game, `/brassui action <id> <json>` fires any action from chat.
 
-Error messages translate through Minecraft's language system in game (resource packs can override them) with a built-in English catalog and host-side overrides everywhere else.
+Error messages go through Minecraft's language files in game, so resource packs can override them. Elsewhere a built-in English catalogue is used, and hosts can override entries.
+
+## Sending without a button
+
+```kotlin
+val id = BrassNet.send(TeamActions.rename, RenameTeam(teamId, name)) { result ->
+    when (result) {
+        is BrassActionResult.Success -> BrassToast.show(background, "Renamed", BrassToast.Type.SUCCESS)
+        is BrassActionResult.Failure -> BrassToast.show(background, BrassMessages.format(result.code, result.args), BrassToast.Type.ERROR)
+    }
+}
+```
+
+`BrassNet.can(action)` tells you whether the player may run an action, and `BrassNet.disable(id)` switches one off server-wide.
+
+## Player skins
+
+`BrassSkins` resolves a player name or UUID to a skin through PlayerDB, then Ely.by, then Mojang, caches the result, and gives back the 8 by 8 face with the hat layer on top. `BrassPlayerHead` uses it whenever the game can't draw the head itself.
 
 ## Packaging
 
-One jar serves clients and dedicated servers. No `Dist` splits, no separate server artifact, no host-side registration code. The only thing you write is the action set object and the `actionButton` line.
+One jar serves clients and dedicated servers, with no separate server artifact and no registration code. You write the action set object and the `actionButton` line. Action sets are found by scanning mod jars for `@BrassActionSet`, so the object has to live in your mod's own jar.
